@@ -32,6 +32,7 @@
 | Mudei o `.env` e nada mudou | O `--reload` só observa arquivos `.py` | Pare a API (Ctrl+C) e suba de novo |
 | `Erro ao falar com a API` no Streamlit | A API não está rodando | Suba a API num terminal e o Streamlit em **outro** |
 | `500 Internal Server Error` no `/docs` | Erro dentro da API | Leia o **terminal do uvicorn**: o `Traceback` está lá |
+| `You do not have access to this app or it does not exist` ao abrir o link do Streamlit sem estar logado | O app está **privado** (padrão quando o repositório do GitHub é privado) | share.streamlit.io → **My apps** → **⋮** → **Settings** → **Sharing** → *This app is public and searchable* (Aula 2, Passo 13) |
 | No Render, a 1ª pergunta demora ~1 min | O plano grátis "dorme" após 15 min sem uso | Normal; o front espera até 120 s |
 
 ## MongoDB (Aula 3)
@@ -51,6 +52,7 @@
 |---|---|---|
 | `400 tool_use_failed ... attempted to call tool 'taxa​s_bcb'` | O modelo escreveu o nome da ferramenta com um **caractere invisível** (problema de tokenização) | Nome de ferramenta simples (`indicadores_economicos`) + guardrail que tenta de novo |
 | "Tive um problema ao consultar os dados agora" | O guardrail pegou um erro do modelo duas vezes | Veja as linhas `[mercado] ... falhou` no terminal do uvicorn |
+| "Não consegui concluir a consulta em poucos passos" em **toda** pergunta, depois de algumas perguntas na mesma conversa | O contador `passos` do guardrail fica salvo na sessão (checkpointer) e vai somando entre as perguntas | Em `executar()` (`grafo.py`), zere o contador: `entrada["passos"] = 0` (Aula 5, Passo 6) |
 | `Read timed out` no Banco Central | A API do BCB fica lenta em alguns horários | Tente de novo em alguns minutos; a ferramenta devolve `erro` sem derrubar o agente |
 | Selic com **data futura** | O BCB publica a meta para cada dia em que ela vale | Pedir os dados até hoje (`dataFinal`), como no código da aula |
 | Dividend yield `0.12` em vez de `12%` | A brapi devolve **fração** | Multiplicar por 100, como no código da aula |
@@ -63,7 +65,8 @@
 | "Não encontrei isso nos documentos" para tudo, com `fontes: []` | A coleção `chunks` está vazia (não rodou o indexador, ou rodou com outro `MONGO_BANCO`) | `python -m scripts.indexar` com o `.env` certo |
 | O trecho certo vem em 2º ou 3º lugar | O TF-IDF compara palavras, não significado | Compare com `RAG_MODO=embeddings` |
 | A resposta **copia** os parágrafos dos documentos | Prompt rígido demais ("responda SOMENTE com os trechos") | Fatos dos documentos, explicação do modelo (prompt da Aula 6) |
-| Fonte citada como `【arquivo.md】` | Hábito do modelo | Peça "colchetes retos" no prompt |
+| Fonte citada como `【arquivo.md】` | Hábito do modelo | Peça "colchetes retos" no prompt; a partir da Aula 7, o revisor corrige |
+| `pytest` passa de segundos para quase 4 minutos | Os testes indexam a pasta `docs/` antes de cada teste, e os PDFs viram centenas de trechos | Normal. Para rodar rápido, tire os PDFs da pasta `docs/` temporariamente (não mexe no índice do Atlas) |
 
 ## Multiagente e produção (Aulas 6 e 7)
 
@@ -73,3 +76,7 @@
 | Pergunta composta respondida pela metade | O Router escolhe **um** especialista | Limite do padrão; veja o Supervisor (Aula 6) |
 | Aviso "não é recomendação" duplicado | Especialista e revisor escreveram aviso | O revisor remove avisos antes de pôr o dele |
 | Simulação com IR errado (17,5% em 2 anos) | Prazo calculado com `meses * 30` | `dias = round(meses * 365 / 12)`; o LLM só explica os números que recebe |
+| Toda pergunta cai em `agente: conversa` | O roteador não devolve JSON, ou o `finbot-roteador` não está no Langfuse | Veja a saída do `classificar` no trace (Aula 6, Passo 2) |
+| O especialista de mercado explica regras de memória | Especialista saindo do próprio papel | Regra "Você só informa VALORES" no `mercado.md` (Aula 6) |
+| `429 - Rate limit reached` no Supervisor ou no `avaliar` | Muitas chamadas por minuto no plano grátis do Groq | Espere um minuto; no `avaliar`, `PAUSA = 30` e `max_concurrency=1` (Aula 7) |
+| Nota do juiz baixa em respostas certas | O juiz não sabe de onde vieram os números | Mande as fontes consultadas para o juiz (Aula 7, Passo 6) |
